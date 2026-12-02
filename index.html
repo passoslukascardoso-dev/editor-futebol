@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de Futebol</title>
+<style>
+:root{--bg:#0d1210;--card:#151c19;--card2:#1c2521;--line:#2a3631;--txt:#e8efe9;--mut:#8fa39a;--ac:#2fd36b;--ac2:#ffd800;--red:#ff4d4d;--blue:#4da3ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 system-ui,Segoe UI,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);background:#0a0f0d;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;margin-right:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;padding:16px;max-width:1500px;margin:auto}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 .n{background:var(--ac);color:#04140a;border-radius:50%;width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px}
+.mut{color:var(--mut);font-size:12.5px}
+button,.btn{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--ac)}
+button.pri{background:var(--ac);color:#04140a;border-color:var(--ac);font-weight:600}
+button.am{background:var(--ac2);color:#1a1500;border-color:var(--ac2);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+button.mini{padding:3px 8px;font-size:12px}
+input,select,textarea{background:#0b100e;color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit}
+input[type=number]{width:78px}
+input[type=range]{accent-color:var(--ac)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:12px;text-align:center;cursor:pointer;min-height:120px;display:flex;flex-direction:column;gap:6px;justify-content:center;position:relative}
+.drop.ok{border-style:solid;border-color:#2c5b3f;background:#112018}
+.drop.hover{border-color:var(--ac)}
+.drop b{font-size:14px}
+.drop .bar{height:4px;background:var(--ac);width:0;border-radius:2px;position:absolute;left:0;bottom:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button.on{background:var(--ac);color:#04140a;font-weight:600}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.players video{width:100%;border-radius:8px;background:#000;max-height:220px}
+.crop{position:relative;display:inline-block;user-select:none;cursor:crosshair;line-height:0;overflow:hidden;border-radius:6px}
+.crop img{max-width:100%;max-height:180px;border-radius:6px;display:block}
+.crop .r{position:absolute;border:2px solid var(--ac2);box-shadow:0 0 0 9999px rgba(0,0,0,.45);cursor:move}
+.crops{display:flex;gap:14px;flex-wrap:wrap}
+.crops>div{display:flex;flex-direction:column;gap:6px}
+#chat{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.msg{padding:7px 10px;border-radius:10px;max-width:90%}
+.msg.voce{background:#1d3326;align-self:flex-end}
+.msg.ia{background:var(--card2);align-self:flex-start}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border-radius:20px;padding:5px 11px}
+#eds{display:flex;flex-direction:column;gap:4px;max-height:330px;overflow:auto}
+.ed{display:grid;grid-template-columns:26px 80px 1fr auto;gap:8px;align-items:center;background:var(--card2);border-radius:7px;padding:4px 8px}
+.ed input{width:66px;padding:2px 5px}
+.ed .g{font-size:11px;color:var(--mut)}
+#frases{display:flex;flex-direction:column;gap:4px;max-height:240px;overflow:auto}
+#frases .f{display:grid;grid-template-columns:52px 1fr;gap:6px;align-items:center}
+#frases input{width:100%}
+.phone{background:#000;border-radius:18px;padding:8px;border:1px solid var(--line)}
+.phone video,.phone canvas{width:100%;display:block;border-radius:12px;aspect-ratio:9/16;background:#050505}
+#status{font-size:13px;padding:8px 10px;border-radius:8px;background:var(--card2);min-height:20px}
+#status.erro{background:#3a1414;color:#ffb3b3}
+#status.ok{background:#12301e}
+.side{position:sticky;top:70px;align-self:start}
+.tag{font-size:11px;background:#0b100e;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--mut)}
+.hide{display:none!important}
+.sync{background:#0f1714;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚽ Editor de Futebol <span class="mut" style="font-weight:400">câmera da galera + jogo + legenda + IA</span></h1>
+  <select id="lista"></select>
+  <button id="bNovo" class="pri">+ Novo corte</button>
+</header>
+<main>
+<div class="col">
+
+  <section class="card">
+    <h2><span class="n">1</span> Vídeos</h2>
+    <div class="row" style="margin-bottom:10px">
+      <div class="seg"><button data-j="1" class="on">1 jogo</button><button data-j="2">2 jogos ao mesmo tempo</button></div>
+      <span class="mut">Arraste os arquivos ou clique. A câmera manda no tempo do vídeo.</span>
+    </div>
+    <div class="grid3" id="drops">
+      <div class="drop" data-c="cam"><b>🎥 Reação (câmera)</b><span class="mut">arraste o vídeo da galera</span><div class="bar"></div></div>
+      <div class="drop" data-c="jogo1"><b>⚽ Jogo 1</b><span class="mut">ex.: o gol do Inter</span><div class="bar"></div></div>
+      <div class="drop" data-c="jogo2"><b>⚽ Jogo 2</b><span class="mut">o outro jogo, ao mesmo tempo</span><div class="bar"></div></div>
+    </div>
+    <div class="row" style="margin-top:10px" id="rotulos">
+      <label>Nome do jogo 1 <input id="rot1" placeholder="INTER 2 x 1 GRÊMIO" style="width:190px"></label>
+      <label class="j2">Nome do jogo 2 <input id="rot2" placeholder="GRÊMIO x PALMEIRAS" style="width:190px"></label>
+    </div>
+    <div class="row" style="margin-top:8px" id="vols"></div>
+    <input type="file" id="arq" accept="video/*" class="hide">
+  </section>
+
+  <section class="card" id="cSync">
+    <h2><span class="n">2</span> Sincronizar reação com o jogo</h2>
+    <div class="mut">Automático: usa o som da TV que o microfone pegou. Se não der, casa o <b>começo do grito</b> da galera com o grito do narrador. Para conferir ou acertar na mão: pause a <b>câmera no grito</b> e o <b>jogo no lance</b>, depois clique em “Sincronizar nestes pontos”.</div>
+    <div id="syncs"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span> Enquadrar</h2>
+    <div class="row" style="margin-bottom:8px">
+      <label>Altura da câmera <input type="range" id="div" min="0.22" max="0.6" step="0.01"> <span id="divv" class="tag"></span></label>
+      <label>Ver quadros no segundo <input type="number" id="tq" value="5" step="0.5"></label><button id="bQuadros" class="mini">Atualizar quadros</button>
+    </div>
+    <div class="mut" style="margin-bottom:8px">Arraste na imagem para escolher a área que aparece. “Inteiro” mostra o campo todo, com fundo desfocado.</div>
+    <div class="crops" id="crops"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">4</span> Corte e legenda</h2>
+    <div class="row">
+      <label>Início <input type="number" id="ini" step="0.1"></label>
+      <label>Fim <input type="number" id="fim" step="0.1"></label>
+      <span class="mut">(segundos da câmera)</span>
+      <button class="mini" id="bIniP">Início = player da câmera</button><button class="mini" id="bFimP">Fim = player da câmera</button>
+      <span class="tag" id="durv"></span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>Título <input id="titulo" placeholder="A reação da galera no gol do Inter 💀" style="width:330px"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button id="bLegendar" class="pri">🎙️ Gerar legendas</button>
+      <label>Fala de <select id="fala"><option value="cam">câmera (galera)</option><option value="jogo1">jogo 1 (narrador)</option></select></label>
+      <label>Idioma <select id="idioma"><option value="pt">português</option><option value="es">espanhol</option><option value="en">inglês</option></select></label>
+      <label><input type="checkbox" id="legOn"> mostrar</label>
+      <label><input type="checkbox" id="censura"> censurar palavrão</label>
+      <label>Cor <input type="color" id="cor"></label>
+      <label>Tamanho <input type="number" id="tam" min="40" max="130"></label>
+      <label>Altura <input type="range" id="legy" min="0.1" max="0.95" step="0.01"></label>
+    </div>
+    <div id="frases" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">5</span> IA de edição <span class="mut" style="font-weight:400">(local e grátis, roda no Ollama)</span></h2>
+    <div id="chat"></div>
+    <div class="row">
+      <input id="pedido" style="flex:1;min-width:240px" placeholder='Ex.: "coloca uma edição engraçada", "zoom forte na galera aqui com som de boom", "texto &apos;CHORA GREMISTA&apos; no segundo 12"'>
+      <button id="bPedir" class="pri">Pedir à IA</button>
+    </div>
+    <div class="chips" style="margin-top:8px">
+      <button data-r="engracada">😂 Engraçada</button><button data-r="vergonha">💀 Vergonha</button><button data-r="gol">⚽ Gol</button>
+      <button data-r="hype">🔥 Hype</button><button data-r="dramatica">🎬 Dramática</button><button data-r="susto">😱 Susto</button><button data-r="triste">😢 Triste</button>
+      <label class="mut"><input type="checkbox" id="rAqui"> aplicar no tempo do player (senão vai nos maiores gritos)</label>
+    </div>
+    <h2 style="margin-top:14px">Edições <span class="tag" id="nEds"></span> <button class="mini" id="bLimpar">limpar tudo</button></h2>
+    <div id="eds"></div>
+    <div class="row" style="margin-top:8px">
+      <select id="addTipo"></select>
+      <label>em <input type="number" id="addT" step="0.1" value="0">s</label>
+      <button class="mini" id="addAqui">⏱ player</button>
+      <input id="addTxt" placeholder="texto / emoji" style="width:140px">
+      <select id="addSom"></select>
+      <select id="addAlvo"><option value="cam">câmera</option><option value="jogo1">jogo 1</option><option value="jogo2">jogo 2</option></select>
+      <button id="bAdd">+ adicionar</button>
+    </div>
+    <div class="mut" style="margin-top:6px">Sons: <span id="sons"></span> — coloque mais .mp3/.wav na pasta <code>editor-futebol\sfx</code> (ex.: risada.mp3) e peça pelo nome.</div>
+  </section>
+</div>
+
+<div class="col side">
+  <div class="phone"><video id="prev" controls playsinline class="hide"></video><canvas id="lay" width="540" height="960"></canvas></div>
+  <div class="row"><span class="tag" id="tplayer">segundo do corte: –</span><button class="mini" id="bVerLay">ver layout</button><button class="mini" id="bVerPrev">ver prévia</button></div>
+  <div class="row">
+    <button id="bPrevia" class="am" style="flex:1">▶ Gerar prévia</button>
+    <button id="bFinal" class="pri" style="flex:1">⬇ Renderizar final</button>
+  </div>
+  <button id="bAbrir">📂 Abrir pasta dos vídeos prontos</button>
+  <div id="status">Crie um corte novo ou escolha um da lista.</div>
+</div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let P = null, IMGS = {}, campoUp = null, tSalvar = null, polling = false;
+const NOME = {cam: "Câmera", jogo1: "Jogo 1", jogo2: "Jogo 2", unico: "Vídeo"};
+const ICONE = {zoom: "🔍", tremer: "📳", pb: "⚫", saturar: "🌈", flash: "⚡", vinheta: "🎯", lento: "🐢", replay: "🔁", congelar: "🧊", texto: "🔤", emoji: "😀", som: "🔊"};
+const v = (x, d = 0) => isFinite(+x) ? +x : d;
+
+async function api(url, opt = {}) {
+  const r = await fetch(url, opt); const j = await r.json().catch(() => ({erro: "resposta inválida"}));
+  if (!r.ok || j.erro) throw new Error(j.erro || r.statusText); return j;
+}
+const post = (url, body) => api(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+function status(t, tipo = "") { const s = $("#status"); s.textContent = t; s.className = tipo; }
+const id = () => P && P.id;
+
+// ---------------------------------------------------------- projetos
+async function listar() {
+  const l = await api("/projetos"); const s = $("#lista");
+  s.innerHTML = '<option value="">— cortes salvos —</option>' + l.map(p => `<option value="${p.id}">${esc(p.nome)} · ${p.id}</option>`).join("");
+  if (P) s.value = P.id;
+}
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+async function abrir(pid) { P = await api("/projeto?id=" + pid); localStorage.ultimo = pid; IMGS = {}; render(); listar(); status("Corte " + pid + " aberto."); }
+$("#bNovo").onclick = async () => { P = await post("/novo"); localStorage.ultimo = P.id; IMGS = {}; render(); listar(); status("Corte novo criado. Mande a câmera e o jogo.", "ok"); };
+$("#lista").onchange = e => e.target.value && abrir(e.target.value);
+
+function salvar(campos) {   // salva em 400 ms
+  clearTimeout(tSalvar);
+  tSalvar = setTimeout(async () => {
+    if (!P) return;
+    const b = {}; for (const k of campos || ["dois_jogos", "ini", "fim", "divisao", "paineis", "fala", "idioma", "palavras", "titulo", "legenda", "edicoes", "fontes"]) b[k] = P[k];
+    try { P = Object.assign(P, await post("/salvar?id=" + id(), b)); } catch (e) { status(e.message, "erro"); }
+  }, 400);
+}
+
+// ---------------------------------------------------------- upload
+$$(".drop").forEach(d => {
+  d.onclick = () => { if (!P) return status("Clique em + Novo corte primeiro.", "erro"); campoUp = d.dataset.c; $("#arq").click(); };
+  d.ondragover = e => { e.preventDefault(); d.classList.add("hover"); };
+  d.ondragleave = () => d.classList.remove("hover");
+  d.ondrop = async e => { e.preventDefault(); d.classList.remove("hover"); if (!P) await $("#bNovo").onclick(); if (e.dataTransfer.files[0]) upload(d.dataset.c, e.dataTransfer.files[0]); };
+});
+$("#arq").onchange = e => { if (e.target.files[0]) upload(campoUp, e.target.files[0]); e.target.value = ""; };
+function upload(campo, f) {
+  const d = $(`.drop[data-c=${campo}]`), bar = d.querySelector(".bar"); status(`Enviando ${f.name}...`);
+  const x = new XMLHttpRequest(); x.open("POST", `/upload?id=${id()}&campo=${campo}&nome=${encodeURIComponent(f.name)}`);
+  x.upload.onprogress = e => bar.style.width = (e.loaded / e.total * 100) + "%";
+  x.onload = () => {
+    bar.style.width = 0; const j = JSON.parse(x.responseText || "{}");
+    if (x.status !== 200 || j.erro) return status(j.erro || "falhou o envio", "erro");
+    P = j; IMGS = {}; render(); status(`${NOME[campo]} pronto: ${f.name} (${fmt(P.fontes[campo].dur)}).` + (campo.startsWith("jogo") && P.fontes.cam ? " Agora sincronize no passo 2." : ""), "ok");
+    if (campo.startsWith("jogo") && P.fontes.cam) sincronizar(campo, "auto");
+  };
+  x.onerror = () => status("falhou o envio", "erro"); x.send(f);
+}
+const fmt = s => { s = Math.max(0, +s || 0); return Math.floor(s / 60) + ":" + (s % 60).toFixed(1).padStart(4, "0"); };
+
+$$(".seg button").forEach(b => b.onclick = () => { if (!P) return; P.dois_jogos = b.dataset.j === "2"; if (P.dois_jogos && P.divisao > .4) P.divisao = .36; salvar(); render(); });
+
+// ---------------------------------------------------------- render da tela
+function src(k) { return P.modo === "unico" ? "unico" : k; }
+function ativos() { return ["cam", "jogo1"].concat(P.dois_jogos ? ["jogo2"] : []); }
+function render() {
+  if (!P) return;
+  $$(".seg button").forEach(b => b.classList.toggle("on", (b.dataset.j === "2") === !!P.dois_jogos));
+  $$(".drop").forEach(d => {
+    const c = d.dataset.c, f = P.fontes[c]; d.classList.toggle("hide", c === "jogo2" && !P.dois_jogos); d.classList.toggle("ok", !!f);
+    d.querySelector(".mut").innerHTML = f ? `${esc(f.nome)}<br>${fmt(f.dur)} · ${f.w}x${f.h}${f.audio ? "" : " · <b>sem som</b>"}` : {cam: "arraste o vídeo da galera", jogo1: "ex.: o gol do Inter", jogo2: "o outro jogo, ao mesmo tempo"}[c];
+  });
+  $$(".j2").forEach(e => e.classList.toggle("hide", !P.dois_jogos));
+  $("#rot1").value = P.paineis.jogo1.rotulo || ""; $("#rot2").value = P.paineis.jogo2.rotulo || "";
+  $("#vols").innerHTML = Object.keys(P.fontes).filter(k => k === "unico" || ativos().includes(k)).map(k => P.fontes[k].audio ?
+    `<label>🔊 ${NOME[k]} <input type="range" min="0" max="2" step="0.05" value="${P.fontes[k].vol}" data-vol="${k}"> <span class="tag">${Math.round(P.fontes[k].vol * 100)}%</span></label>` : "").join("");
+  $$("[data-vol]").forEach(i => i.oninput = () => { P.fontes[i.dataset.vol].vol = +i.value; i.nextElementSibling.textContent = Math.round(i.value * 100) + "%"; salvar(["fontes"]); });
+  renderSync(); renderCrops();
+  $("#div").value = P.divisao; $("#divv").textContent = Math.round(P.divisao * 100) + "%";
+  $("#ini").value = P.ini; $("#fim").value = P.fim || ""; durv();
+  $("#titulo").value = P.titulo || ""; $("#fala").value = P.fala || "cam"; $("#idioma").value = P.idioma || "pt";
+  const L = P.legenda; $("#legOn").checked = L.ligada !== false; $("#censura").checked = L.censurar !== false; $("#cor").value = L.cor || "#FFD800"; $("#tam").value = L.tamanho || 76;
+  $("#legy").value = L.y ?? (P.divisao + .065);
+  renderFrases(); renderChat(); renderEds(); desenhar();
+}
+function durMestre() { const f = P.fontes[P.modo === "unico" ? "unico" : "cam"]; return f ? f.dur - Math.max(0, f.corte || 0) : 0; }
+function faixa() { const dm = durMestre(); let i = Math.min(Math.max(0, v(P.ini)), Math.max(0, dm - 1)), f = v(P.fim); if (f <= i + .5 || f > dm) f = dm; return [i, f]; }
+function durv() { const [i, f] = faixa(); $("#durv").textContent = "duração " + (f - i).toFixed(1) + " s"; }
+
+// ---------------------------------------------------------- sincronizar
+function renderSync() {
+  const box = $("#syncs"); box.innerHTML = "";
+  if (P.modo === "unico") { box.innerHTML = '<div class="mut">Vídeo único: não precisa sincronizar.</div>'; return; }
+  for (const k of ativos().filter(k => k !== "cam")) {
+    const f = P.fontes[k]; if (!f) continue; const c = P.fontes.cam;
+    const d = document.createElement("div"); d.className = "sync";
+    d.innerHTML = `<div class="row"><b>${NOME[k]}</b> <span class="tag">o jogo começa no segundo <b>${(-(f.corte || 0) + (c ? c.corte || 0 : 0)).toFixed(2)}</b> da câmera</span>
+      <button class="mini pri" data-a="auto">🔄 Auto</button><button class="mini" data-a="som">pelo som da TV</button><button class="mini" data-a="grito">pelo grito</button>
+      <span style="margin-left:auto"></span>${[-1, -.1, .1, 1].map(x => `<button class="mini" data-n="${x}">${x > 0 ? "+" : ""}${x}s</button>`).join("")}</div>
+      ${c ? `<div class="players" style="margin-top:8px"><div><div class="mut">🎥 câmera — pause no grito</div><video src="/arquivo?id=${id()}&f=${c.arq}" controls preload="metadata" class="vc"></video></div>
+      <div><div class="mut">⚽ ${NOME[k]} — pause no lance</div><video src="/arquivo?id=${id()}&f=${f.arq}" controls preload="metadata" class="vj"></video></div></div>
+      <div class="row" style="margin-top:6px"><button class="mini am" data-m>🎯 Sincronizar nestes pontos</button><button class="mini" data-t>▶ tocar os dois juntos</button>
+      <span class="mut">“+0.1s” = o jogo aparece mais cedo</span></div>` : '<div class="mut">mande a câmera primeiro</div>'}`;
+    d.querySelectorAll("[data-a]").forEach(b => b.onclick = () => sincronizar(k, b.dataset.a));
+    d.querySelectorAll("[data-n]").forEach(b => b.onclick = () => { f.corte = +(v(f.corte) + +b.dataset.n).toFixed(2); salvar(["fontes"]); renderSync(); });
+    const vc = d.querySelector(".vc"), vj = d.querySelector(".vj");
+    if (vc) {
+      vc.addEventListener("timeupdate", () => tplayerCam(vc.currentTime));
+      d.querySelector("[data-m]").onclick = () => { f.corte = +(vj.currentTime - vc.currentTime + v(c.corte)).toFixed(2); salvar(["fontes"]); status(`${NOME[k]} sincronizado na mão.`, "ok"); renderSync(); };
+      d.querySelector("[data-t]").onclick = () => { vj.currentTime = Math.max(0, vc.currentTime - v(c.corte) + v(f.corte)); vc.play(); vj.play(); };
+      vc.onpause = () => vj.pause();
+    }
+    box.appendChild(d);
+  }
+  if (!box.children.length) box.innerHTML = '<div class="mut">Mande a câmera e o jogo no passo 1.</div>';
+}
+let camT = null;
+function tplayerCam(t) { camT = t; }
+async function sincronizar(k, metodo) {
+  status(`Sincronizando ${NOME[k]} (${metodo})...`);
+  try {
+    const r = await post(`/sincronizar?id=${id()}&campo=${k}&metodo=${metodo}`); P = r.projeto; IMGS = {}; render();
+    status(r.metodo === "som" ? `Sincronizado pelo som da TV (confiança ${r.confianca}). Confira no player.` :
+      `Sincronizado pelo grito: o começo do grito da galera ficou ${0.4}s depois do grito do narrador. Confira no player e ajuste com ±0.1s.`, "ok");
+  } catch (e) { status(e.message, "erro"); }
+}
+
+// ---------------------------------------------------------- enquadrar
+function imgUrl(k) { return `/arquivo?id=${id()}&f=${k}.jpg&v=${P.fontes[k] ? (P.fontes[k].corte + ":" + (IMGS._v || 0)) : 0}`; }
+function img(k) {
+  if (!P.fontes[k]) return null;
+  if (!IMGS[k]) { const i = new Image(); i.onload = desenhar; i.src = imgUrl(k); IMGS[k] = i; }
+  return IMGS[k];
+}
+function renderCrops() {
+  const box = $("#crops"); box.innerHTML = "";
+  for (const pn of ativos()) {
+    const k = src(pn); if (!P.fontes[k]) continue; const pc = P.paineis[pn];
+    const d = document.createElement("div");
+    d.innerHTML = `<div class="row"><b>${NOME[pn]}</b><select data-enc><option value="preencher">preencher (corta)</option><option value="inteiro">inteiro (fundo desfocado)</option></select><button class="mini" data-reset>tela toda</button></div>
+      <div class="crop"><img src="${imgUrl(k)}" draggable="false"><div class="r"></div></div>`;
+    d.querySelector("[data-enc]").value = pc.encaixe || "preencher";
+    d.querySelector("[data-enc]").onchange = e => { pc.encaixe = e.target.value; salvar(["paineis"]); desenhar(); };
+    d.querySelector("[data-reset]").onclick = () => { pc.rect = [0, 0, 1, 1]; posRect(); salvar(["paineis"]); desenhar(); };
+    const cr = d.querySelector(".crop"), r = d.querySelector(".r");
+    const posRect = () => { const [x, y, w, h] = pc.rect; Object.assign(r.style, {left: x * 100 + "%", top: y * 100 + "%", width: w * 100 + "%", height: h * 100 + "%"}); };
+    posRect();
+    cr.onmousedown = e => {
+      e.preventDefault(); const b = cr.getBoundingClientRect(), px = (e.clientX - b.left) / b.width, py = (e.clientY - b.top) / b.height;
+      const [x0, y0, w0, h0] = pc.rect, mover = e.target === r;
+      const mv = ev => {
+        const qx = Math.min(1, Math.max(0, (ev.clientX - b.left) / b.width)), qy = Math.min(1, Math.max(0, (ev.clientY - b.top) / b.height));
+        if (mover) pc.rect = [Math.min(1 - w0, Math.max(0, x0 + qx - px)), Math.min(1 - h0, Math.max(0, y0 + qy - py)), w0, h0];
+        else pc.rect = [Math.min(px, qx), Math.min(py, qy), Math.max(.05, Math.abs(qx - px)), Math.max(.05, Math.abs(qy - py))];
+        pc.rect = pc.rect.map(n => +n.toFixed(4)); posRect(); desenhar();
+      };
+      const up = () => { removeEventListener("mousemove", mv); removeEventListener("mouseup", up); salvar(["paineis"]); };
+      addEventListener("mousemove", mv); addEventListener("mouseup", up);
+    };
+    box.appendChild(d);
+  }
+  if (!box.children.length) box.innerHTML = '<div class="mut">Os quadros aparecem aqui depois que você manda os vídeos.</div>';
+}
+$("#div").oninput = e => { P.divisao = +e.target.value; $("#divv").textContent = Math.round(P.divisao * 100) + "%"; salvar(["divisao"]); desenhar(); };
+$("#bQuadros").onclick = async () => { if (!P) return; await post(`/quadros?id=${id()}&t=${v($("#tq").value)}`); IMGS = {_v: Date.now()}; renderCrops(); desenhar(); status("Quadros atualizados: veja se o lance e a reação batem.", "ok"); };
+
+function alturas() {
+  const hc = Math.round(1920 * P.divisao / 2) * 2, r = 1920 - hc;
+  return P.dois_jogos ? [["cam", hc], ["jogo1", Math.round(r / 4) * 2], ["jogo2", r - Math.round(r / 4) * 2]] : [["cam", hc], ["jogo1", r]];
+}
+function desenhar() {
+  const c = $("#lay"), g = c.getContext("2d"), s = c.width / 1080; g.fillStyle = "#050505"; g.fillRect(0, 0, c.width, c.height);
+  if (!P) return; let y = 0;
+  for (const [pn, h] of alturas()) {
+    const im = img(src(pn)), pc = P.paineis[pn], H = h * s;
+    if (im && im.complete && im.naturalWidth) {
+      const [rx, ry, rw, rh] = pc.rect, sx = rx * im.naturalWidth, sy = ry * im.naturalHeight, sw = rw * im.naturalWidth, sh = rh * im.naturalHeight;
+      const W = c.width, cover = Math.max(W / sw, H / sh), fit = Math.min(W / sw, H / sh);
+      g.save(); g.beginPath(); g.rect(0, y, W, H); g.clip();
+      if (pc.encaixe === "inteiro") {
+        g.filter = "blur(8px) brightness(.7)"; g.drawImage(im, sx, sy, sw, sh, (W - sw * cover) / 2, y + (H - sh * cover) / 2, sw * cover, sh * cover); g.filter = "none";
+        g.drawImage(im, sx, sy, sw, sh, (W - sw * fit) / 2, y + (H - sh * fit) / 2, sw * fit, sh * fit);
+      } else g.drawImage(im, sx, sy, sw, sh, (W - sw * cover) / 2, y + (H - sh * cover) / 2, sw * cover, sh * cover);
+      g.restore();
+    } else { g.fillStyle = "#16201b"; g.fillRect(0, y, c.width, H); g.fillStyle = "#56705f"; g.font = "bold 22px system-ui"; g.textAlign = "center"; g.fillText(NOME[pn], c.width / 2, y + H / 2); }
+    if (pn !== "cam" && pc.rotulo) { g.font = "bold 17px Arial Black, system-ui"; const t = pc.rotulo.toUpperCase(), w = g.measureText(t).width; g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(8, y + 8, w + 12, 26); g.fillStyle = "#fff"; g.textAlign = "left"; g.fillText(t, 14, y + 27); }
+    y += H;
+  }
+  g.textAlign = "center";
+  if (P.titulo) { g.font = "bold 30px Arial Black, system-ui"; const w = g.measureText(P.titulo).width; g.fillStyle = "#fff"; g.fillRect(270 - w / 2 - 12, 75 - 24, w + 24, 46); g.fillStyle = "#111"; g.fillText(P.titulo, 270, 85); }
+  if (P.legenda.ligada !== false) {
+    const yl = (P.legenda.y ?? (alturas()[0][1] + 120) / 1920) * c.height; g.font = `bold ${(P.legenda.tamanho || 76) * s}px Arial Black, system-ui`;
+    g.lineWidth = 7; g.strokeStyle = "#000"; g.strokeText("OLHA ISSO GOL", 270, yl + 12); g.fillStyle = "#fff"; g.fillText("OLHA ISSO GOL", 270, yl + 12);
+  }
+}
+
+// ---------------------------------------------------------- corte e legenda
+["ini", "fim"].forEach(k => $("#" + k).onchange = e => { P[k] = v(e.target.value); durv(); salvar([k]); });
+$("#bIniP").onclick = () => { if (camT == null) return status("Dê play no vídeo da câmera no passo 2.", "erro"); P.ini = +(camT - v(P.fontes.cam.corte)).toFixed(1); render(); salvar(["ini"]); };
+$("#bFimP").onclick = () => { if (camT == null) return status("Dê play no vídeo da câmera no passo 2.", "erro"); P.fim = +(camT - v(P.fontes.cam.corte)).toFixed(1); render(); salvar(["fim"]); };
+$("#titulo").oninput = e => { P.titulo = e.target.value; desenhar(); salvar(["titulo"]); };
+$("#rot1").oninput = e => { P.paineis.jogo1.rotulo = e.target.value; desenhar(); salvar(["paineis"]); };
+$("#rot2").oninput = e => { P.paineis.jogo2.rotulo = e.target.value; desenhar(); salvar(["paineis"]); };
+$("#fala").onchange = e => { P.fala = e.target.value; salvar(["fala"]); };
+$("#idioma").onchange = e => { P.idioma = e.target.value; salvar(["idioma"]); };
+$("#legOn").onchange = e => { P.legenda.ligada = e.target.checked; desenhar(); salvar(["legenda"]); };
+$("#censura").onchange = e => { P.legenda.censurar = e.target.checked; salvar(["legenda"]); };
+$("#cor").oninput = e => { P.legenda.cor = e.target.value; salvar(["legenda"]); };
+$("#tam").onchange = e => { P.legenda.tamanho = v(e.target.value, 76); desenhar(); salvar(["legenda"]); };
+$("#legy").oninput = e => { P.legenda.y = +e.target.value; desenhar(); salvar(["legenda"]); };
+
+function frasesDe(ws) {
+  const o = []; let c = [];
+  ws.forEach((w, i) => { if (c.length && (w[1] - ws[i - 1][2] > .7 || c.length >= 8)) { o.push(c); c = []; } c.push(i); });
+  if (c.length) o.push(c); return o;
+}
+function renderFrases() {
+  const box = $("#frases"), ws = P.palavras || []; const [ini] = faixa();
+  if (!ws.length) { box.innerHTML = '<div class="mut">Sem legenda ainda. Clique em “Gerar legendas” (leva uns segundos por minuto de vídeo).</div>'; return; }
+  box.innerHTML = frasesDe(ws).map((ix, n) => `<div class="f"><span class="tag">${(ws[ix[0]][1] - ini).toFixed(1)}s</span><input data-f="${n}" value="${esc(ix.map(i => ws[i][0]).join(" "))}"></div>`).join("");
+  box.querySelectorAll("input").forEach(inp => inp.onchange = () => {
+    const ix = frasesDe(P.palavras)[+inp.dataset.f], a = P.palavras[ix[0]][1], b = P.palavras[ix.at(-1)][2];
+    const novas = inp.value.trim().split(/\s+/).filter(Boolean), d = (b - a) / Math.max(1, novas.length);
+    P.palavras.splice(ix[0], ix.length, ...novas.map((w, i) => [w, +(a + i * d).toFixed(2), +(a + (i + 1) * d).toFixed(2)]));
+    salvar(["palavras"]); renderFrases();
+  });
+}
+$("#bLegendar").onclick = () => tarefa(`/legendar?id=${id()}`, "Gerando legendas...", () => status("Legendas prontas. Corrija o que o Whisper errou e gere a prévia.", "ok"));
+
+// ---------------------------------------------------------- IA e edições
+function renderChat() {
+  $("#chat").innerHTML = (P.chat || []).slice(-30).map(m => `<div class="msg ${m.quem}">${esc(m.txt)}</div>`).join("") || '<div class="mut">Peça qualquer edição em português. A IA usa a legenda e os gritos para achar o momento certo.</div>';
+  $("#chat").scrollTop = 1e9;
+}
+function tCorte() {   // segundo do corte que o player está mostrando
+  const pv = $("#prev");
+  if (!pv.classList.contains("hide") && pv.src && P.segs) {
+    let o = pv.currentTime, acc = 0;
+    for (const s of P.segs) { const L = s.tipo === "congelar" ? s.dur : (s.b - s.a) / s.f; if (o <= acc + L) return s.tipo === "congelar" ? s.a : s.a + (o - acc) * s.f; acc += L; }
+  }
+  if (camT != null && P.fontes.cam) return camT - v(P.fontes.cam.corte) - faixa()[0];
+  return null;
+}
+setInterval(() => { if (!P) return; const t = tCorte(); $("#tplayer").textContent = "segundo do corte: " + (t == null ? "–" : t.toFixed(1)); }, 250);
+$("#bPedir").onclick = pedir; $("#pedido").onkeydown = e => e.key === "Enter" && pedir();
+function pedir() {
+  const t = $("#pedido").value.trim(); if (!t || !P) return; $("#pedido").value = "";
+  P.chat.push({quem: "voce", txt: t}); renderChat();
+  tarefa(`/ia?id=${id()}`, "A IA está editando...", r => status(r.msg, "ok"), {pedido: t, t_player: tCorte()});
+}
+$$("[data-r]").forEach(b => b.onclick = async () => {
+  if (!P) return; const body = {nome: b.dataset.r}; if ($("#rAqui").checked) { const t = tCorte(); if (t == null) return status("Dê play na prévia ou na câmera primeiro.", "erro"); body.t = t; }
+  try { P = await post(`/receita?id=${id()}`, body); render(); status("Receita aplicada. Gere a prévia para ver.", "ok"); } catch (e) { status(e.message, "erro"); }
+});
+$("#bLimpar").onclick = () => { if (!P || !confirmar()) return; P.edicoes = []; salvar(["edicoes"]); renderEds(); };
+function confirmar() { return P.edicoes.length < 3 || window.confirm("Apagar todas as " + P.edicoes.length + " edições?"); }
+function detalhe(e) {
+  return {zoom: `${e.alvo} ×${e.forca}`, texto: `“${esc(e.texto)}” ${e.pos}`, emoji: `${e.emoji} ${e.pos}`, som: `${e.som}`, lento: `×${e.fator}`, replay: `×${e.fator}`}[e.tipo] || "";
+}
+function renderEds() {
+  const eds = (P.edicoes || []).map((e, i) => [e, i]).sort((a, b) => a[0].t - b[0].t); $("#nEds").textContent = eds.length;
+  $("#eds").innerHTML = eds.map(([e, i]) => `<div class="ed"><span>${ICONE[e.tipo] || "•"}</span><b>${e.tipo}</b>
+    <span>${detalhe(e)} <span class="g">${e.origem ? "· " + esc(e.origem) : ""}</span></span>
+    <span class="row"><input type="number" step="0.1" value="${e.t}" data-i="${i}" data-k="t" title="começa (s)"><input type="number" step="0.1" value="${e.dur}" data-i="${i}" data-k="dur" title="duração (s)">
+    ${e.grupo ? `<button class="mini" data-g="${e.grupo}" title="apaga a receita inteira">✕ grupo</button>` : ""}<button class="mini" data-x="${i}">✕</button></span></div>`).join("") || '<div class="mut">Nenhuma edição ainda.</div>';
+  $$("#eds input").forEach(inp => inp.onchange = () => { P.edicoes[+inp.dataset.i][inp.dataset.k] = v(inp.value); salvar(["edicoes"]); });
+  $$("#eds [data-x]").forEach(b => b.onclick = () => { P.edicoes.splice(+b.dataset.x, 1); salvar(["edicoes"]); renderEds(); });
+  $$("#eds [data-g]").forEach(b => b.onclick = () => { P.edicoes = P.edicoes.filter(e => e.grupo !== b.dataset.g); salvar(["edicoes"]); renderEds(); });
+}
+$("#addTipo").innerHTML = Object.keys(ICONE).map(k => `<option value="${k}">${ICONE[k]} ${k}</option>`).join("");
+$("#addAqui").onclick = () => { const t = tCorte(); if (t != null) $("#addT").value = t.toFixed(1); };
+$("#bAdd").onclick = () => {
+  if (!P) return; const tipo = $("#addTipo").value, e = {id: Math.random().toString(16).slice(2, 8), tipo, t: v($("#addT").value), origem: "manual"}, tx = $("#addTxt").value.trim();
+  if (tipo === "texto") { if (!tx) return status("Escreva o texto.", "erro"); e.texto = tx; e.pos = "cima"; e.dur = 2; }
+  if (tipo === "emoji") { e.emoji = tx || "😂"; e.pos = "cima"; e.dur = 1.5; }
+  if (tipo === "som") e.som = $("#addSom").value;
+  if (tipo === "zoom") { e.alvo = $("#addAlvo").value; e.forca = 1.35; e.dur = 1.2; }
+  if (["lento", "replay"].includes(tipo)) { e.fator = .5; e.dur = 2; }
+  P.edicoes.push(e); salvar(["edicoes"]); renderEds();
+};
+async function carregarSons() {
+  const s = await api("/sons"); $("#addSom").innerHTML = s.map(x => `<option>${x}</option>`).join("");
+  $("#sons").innerHTML = s.map(x => `<a href="#" data-s="${x}" style="color:var(--ac)">${x}</a>`).join(", ");
+  $$("[data-s]").forEach(a => a.onclick = e => { e.preventDefault(); new Audio("/som?n=" + a.dataset.s).play(); });
+}
+
+// ---------------------------------------------------------- tarefas e render
+async function tarefa(url, msg, fim, body) {
+  if (!P) return; status(msg);
+  try { await post(url, body); } catch (e) { return status(e.message, "erro"); }
+  if (polling) return; polling = true;
+  const passo = async () => {
+    let j; try { j = await api("/job?id=" + id()); } catch (e) { polling = false; return status(e.message, "erro"); }
+    if (j.estado === "rodando") { status(j.etapa); return setTimeout(passo, 700); }
+    polling = false; P = await api("/projeto?id=" + id()); render();
+    if (j.estado === "erro") status(j.erro, "erro"); else fim && fim(j.resultado || {});
+  };
+  passo();
+}
+function mostrarPrevia(arq) {
+  const pv = $("#prev"); pv.src = `/arquivo?id=${id()}&f=${arq}&v=${Date.now()}`; pv.classList.remove("hide"); $("#lay").classList.add("hide"); pv.play().catch(() => {});
+}
+$("#bVerLay").onclick = () => { $("#prev").pause(); $("#prev").classList.add("hide"); $("#lay").classList.remove("hide"); desenhar(); };
+$("#bVerPrev").onclick = () => { if ($("#prev").src) { $("#prev").classList.remove("hide"); $("#lay").classList.add("hide"); } };
+$("#bPrevia").onclick = () => { clearTimeout(tSalvar); salvarJa().then(() => tarefa(`/render?id=${id()}&previa=1`, "Gerando prévia...", r => { mostrarPrevia(r.arquivo); status(`Prévia pronta (${r.dur}s).`, "ok"); })); };
+$("#bFinal").onclick = () => { clearTimeout(tSalvar); salvarJa().then(() => tarefa(`/render?id=${id()}`, "Renderizando em qualidade final...", r => { mostrarPrevia(r.arquivo); status("Pronto! Salvo em: " + r.salvo, "ok"); })); };
+async function salvarJa() { if (!P) return; const b = {}; for (const k of ["dois_jogos", "ini", "fim", "divisao", "paineis", "fala", "idioma", "palavras", "titulo", "legenda", "edicoes", "fontes"]) b[k] = P[k]; P = Object.assign(P, await post("/salvar?id=" + id(), b)); }
+$("#bAbrir").onclick = () => post(`/abrir?id=${id() || ""}`).catch(() => post("/abrir?id=x"));
+
+(async () => {
+  await carregarSons(); await listar();
+  if (localStorage.ultimo) try { await abrir(localStorage.ultimo); } catch { }
+  desenhar();
+})();
+</script>
+</body>
+</html>
